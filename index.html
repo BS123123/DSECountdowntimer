@@ -215,12 +215,22 @@
 
     .btn-start { background: var(--primary); color: white; }
     .btn-pause { background: var(--warning); color: white; }
-    .btn-alarm { background: var(--accent); color: white; animation: pulse 0.8s infinite alternate; }
+    .btn-alarm { background: var(--accent); color: white; animation: shake 0.4s infinite alternate; }
     .btn-reset { background: #e2e8f0; color: var(--text-main); }
 
-    @keyframes pulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.05); }
+    /* More aggressive animation for the alarm state */
+    @keyframes shake {
+      0% { transform: translate(1px, 1px) rotate(0deg); }
+      10% { transform: translate(-1px, -2px) rotate(-1deg); }
+      20% { transform: translate(-3px, 0px) rotate(1deg); }
+      30% { transform: translate(3px, 2px) rotate(0deg); }
+      40% { transform: translate(1px, -1px) rotate(1deg); }
+      50% { transform: translate(-1px, 2px) rotate(-1deg); }
+      60% { transform: translate(-3px, 1px) rotate(0deg); }
+      70% { transform: translate(3px, 1px) rotate(-1deg); }
+      80% { transform: translate(-1px, -1px) rotate(1deg); }
+      90% { transform: translate(1px, 2px) rotate(0deg); }
+      100% { transform: translate(1px, -2px) rotate(-1deg); }
     }
 
     .checklist {
@@ -249,29 +259,6 @@
     .check-label {
       font-size: 0.9rem;
       font-weight: 500;
-    }
-
-    .notes-section {
-      margin-top: 16px;
-    }
-
-    .notes-section label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text-muted);
-    }
-
-    textarea {
-      width: 100%;
-      height: 75px;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 0.9rem;
-      outline: none;
-      resize: vertical;
     }
 
     .reset-btn {
@@ -333,7 +320,7 @@
     <div class="card-header">
       <div class="subject-title" id="subjectTitle">Math (Compulsory)</div>
       
-      <!-- New Dynamic Paper Dropdown -->
+      <!-- Dynamic Paper Dropdown -->
       <select id="paperSelector" class="paper-dropdown" onchange="changePaper()"></select>
       
       <div class="time-budget" id="timeBudget"></div>
@@ -363,11 +350,6 @@
         <span class="check-label" id="labelLog">3. Record Mistakes into Error Log</span>
       </label>
     </div>
-
-    <div class="notes-section">
-      <label for="dayNotes">Daily Notes & Traps Identified:</label>
-      <textarea id="dayNotes" placeholder="Write down specific questions or topics to review..." oninput="saveProgress()"></textarea>
-    </div>
   </div>
 
   <button class="reset-btn" onclick="clearData()">Reset Week Data</button>
@@ -376,29 +358,29 @@
     // --- Timetable Configuration with Paper Times (in minutes) ---
     const dayConfig = {
       Mon: { title: "Math (Compulsory)", papers: [
-        { name: "Paper 1 (Conventional)", time: 135 }, // 2 hr 15 min
-        { name: "Paper 2 (Multiple Choice)", time: 75 }  // 1 hr 15 min
+        { name: "Paper 1 (Conventional)", time: 135 }, 
+        { name: "Paper 2 (Multiple Choice)", time: 75 }  
       ]},
       Tue: { title: "ICT", papers: [
-        { name: "Paper 1 (Compulsory)", time: 120 }, // 2 hr
-        { name: "Paper 2 (Elective)", time: 90 }     // 1 hr 30 min
+        { name: "Paper 1 (Compulsory)", time: 120 }, 
+        { name: "Paper 2 (Elective)", time: 90 }     
       ]},
       Wed: { title: "English Language", papers: [
-        { name: "Paper 1 (Reading)", time: 90 },     // 1 hr 30 min
-        { name: "Paper 2 (Writing)", time: 120 },    // 2 hr
-        { name: "Paper 3 (Listening & Integrated)", time: 135 } // ~2 hr 15 min
+        { name: "Paper 1 (Reading)", time: 90 },     
+        { name: "Paper 2 (Writing)", time: 120 },    
+        { name: "Paper 3 (Listening & Integrated)", time: 135 } 
       ]},
       Thu: { title: "M2 (Extended Module 2)", papers: [
-        { name: "Full Paper", time: 150 }            // 2 hr 30 min
+        { name: "Full Paper", time: 150 }            
       ]},
       Fri: { title: "DAT", papers: [
-        { name: "Paper 1 (Compulsory)", time: 120 }, // 2 hr
-        { name: "Paper 2 (Elective)", time: 120 }    // 2 hr
+        { name: "Paper 1 (Compulsory)", time: 120 }, 
+        { name: "Paper 2 (Elective)", time: 120 }    
       ]},
       Sat: { title: "Chinese / CSD", papers: [
-        { name: "Chinese Paper 1 (Reading)", time: 90 },  // 1 hr 30 min
-        { name: "Chinese Paper 2 (Writing)", time: 135 }, // 2 hr 15 min
-        { name: "CSD Full Paper", time: 120 }             // 2 hr
+        { name: "Chinese Paper 1 (Reading)", time: 90 },  
+        { name: "Chinese Paper 2 (Writing)", time: 135 }, 
+        { name: "CSD Full Paper", time: 120 }             
       ]},
       Sun: { title: "Rest & Review", papers: [
         { name: "Weekly Error Log Review", time: 60 },
@@ -440,14 +422,18 @@
     setInterval(updateDSECountdown, 1000);
     updateDSECountdown();
 
-    // --- Timer 2: Sequential Event Timer Logic ---
+    // --- Timer 2: Sequential Event Timer & Annoying Alarm Logic ---
     let timerInterval = null;
     let timeRemaining = 0; 
     let isRunning = false;
     let isRinging = false;
+    
+    // Audio variables
     let audioCtx = null;
-    let oscillator = null;
+    let osc1 = null;
+    let osc2 = null;
     let gainNode = null;
+    let sirenInterval = null;
 
     function formatTime(totalSeconds) {
       const h = Math.floor(totalSeconds / 3600);
@@ -466,29 +452,56 @@
       initAudio();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       
-      oscillator = audioCtx.createOscillator();
+      // Create a harsh, dual-oscillator siren
+      osc1 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
       gainNode = audioCtx.createGain();
       
-      oscillator.type = 'square';
-      oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); 
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
       
-      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-      setInterval(() => {
-        if(!isRinging) return;
-        gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
-        gainNode.gain.setValueAtTime(0, audioCtx.currentTime + 0.2);
-      }, 500);
+      // Initial piercing frequencies
+      osc1.frequency.setValueAtTime(1200, audioCtx.currentTime); 
+      osc2.frequency.setValueAtTime(1250, audioCtx.currentTime); // Slight dissonance to make it grating
+      
+      gainNode.gain.setValueAtTime(1, audioCtx.currentTime); // Max volume
 
-      oscillator.connect(gainNode);
+      osc1.connect(gainNode);
+      osc2.connect(gainNode);
       gainNode.connect(audioCtx.destination);
-      oscillator.start();
+      
+      osc1.start();
+      osc2.start();
+
+      // Wailing effect: toggle between high and higher pitch every 300ms
+      let highPitch = true;
+      sirenInterval = setInterval(() => {
+        if(!isRinging) return;
+        if(highPitch) {
+          osc1.frequency.setValueAtTime(1800, audioCtx.currentTime);
+          osc2.frequency.setValueAtTime(1850, audioCtx.currentTime);
+        } else {
+          osc1.frequency.setValueAtTime(1200, audioCtx.currentTime);
+          osc2.frequency.setValueAtTime(1250, audioCtx.currentTime);
+        }
+        highPitch = !highPitch;
+      }, 300);
     }
 
     function stopAlarm() {
-      if (oscillator) {
-        oscillator.stop();
-        oscillator.disconnect();
+      if (osc1) {
+        osc1.stop();
+        osc1.disconnect();
+      }
+      if (osc2) {
+        osc2.stop();
+        osc2.disconnect();
+      }
+      if (gainNode) {
         gainNode.disconnect();
+      }
+      if (sirenInterval) {
+        clearInterval(sirenInterval);
       }
       isRinging = false;
     }
@@ -620,8 +633,7 @@
       const data = {
         exam: document.getElementById('chkExam').checked,
         mark: document.getElementById('chkMark').checked,
-        log: document.getElementById('chkLog').checked,
-        notes: document.getElementById('dayNotes').value
+        log: document.getElementById('chkLog').checked
       };
       localStorage.setItem(`dse_tracker_${currentDay}`, JSON.stringify(data));
     }
@@ -633,12 +645,10 @@
         document.getElementById('chkExam').checked = data.exam || false;
         document.getElementById('chkMark').checked = data.mark || false;
         document.getElementById('chkLog').checked = data.log || false;
-        document.getElementById('dayNotes').value = data.notes || '';
       } else {
         document.getElementById('chkExam').checked = false;
         document.getElementById('chkMark').checked = false;
         document.getElementById('chkLog').checked = false;
-        document.getElementById('dayNotes').value = '';
       }
     }
 
