@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HKDSE 2027 Study Planner & Timers</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --border-color: #e2e8f0;
+      --accent: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 20px 16px;
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Countdown Timer Banner */
+    .dse-countdown-card {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .dse-countdown-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .dse-timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .dse-timer-box {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 4px;
+      border-radius: 8px;
+    }
+
+    .dse-timer-num {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .dse-timer-unit {
+      font-size: 0.65rem;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    .day-selector {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+
+    .day-btn {
+      flex: 1;
+      min-width: 65px;
+      padding: 10px 4px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .day-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      margin-bottom: 16px;
+    }
+
+    .subject-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .paper-dropdown {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .paper-dropdown:focus {
+      border-color: var(--primary);
+    }
+
+    .time-budget {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    /* Event Step Timer */
+    .event-timer-section {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .event-phase-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .event-clock-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .event-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-action {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-action:active {
+      opacity: 0.8;
+    }
+
+    .btn-start { background: var(--primary); color: white; }
+    .btn-pause { background: var(--warning); color: white; }
+    .btn-alarm { background: var(--accent); color: white; animation: pulse 0.8s infinite alternate; }
+    .btn-reset { background: #e2e8f0; color: var(--text-main); }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-color);
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .check-label {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .notes-section {
+      margin-top: 16px;
+    }
+
+    .notes-section label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    textarea {
+      width: 100%;
+      height: 75px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      resize: vertical;
+    }
+
+    .reset-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>DSE 2027 Daily Planner</h1>
+    <p>Target: CityU JS1217 PRIME</p>
+  </header>
+
+  <!-- Timer 1: HKDSE April 7 Countdown -->
+  <div class="dse-countdown-card">
+    <div class="dse-countdown-title">Countdown to HKDSE 2027 (April 7, 2027)</div>
+    <div class="dse-timer-grid">
+      <div class="dse-timer-box">
+        <div class="dse-timer-num" id="dseDays">00</div>
+        <div class="dse-timer-unit">Days</div>
+      </div>
+      <div class="dse-timer-box">
+        <div class="dse-timer-num" id="dseHours">00</div>
+        <div class="dse-timer-unit">Hours</div>
+      </div>
+      <div class="dse-timer-box">
+        <div class="dse-timer-num" id="dseMins">00</div>
+        <div class="dse-timer-unit">Mins</div>
+      </div>
+      <div class="dse-timer-box">
+        <div class="dse-timer-num" id="dseSecs">00</div>
+        <div class="dse-timer-unit">Secs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="day-selector" id="daySelector">
+    <button class="day-btn active" onclick="selectDay('Mon')">Mon</button>
+    <button class="day-btn" onclick="selectDay('Tue')">Tue</button>
+    <button class="day-btn" onclick="selectDay('Wed')">Wed</button>
+    <button class="day-btn" onclick="selectDay('Thu')">Thu</button>
+    <button class="day-btn" onclick="selectDay('Fri')">Fri</button>
+    <button class="day-btn" onclick="selectDay('Sat')">Sat</button>
+    <button class="day-btn" onclick="selectDay('Sun')">Sun</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="subject-title" id="subjectTitle">Math (Compulsory)</div>
+      
+      <!-- New Dynamic Paper Dropdown -->
+      <select id="paperSelector" class="paper-dropdown" onchange="changePaper()"></select>
+      
+      <div class="time-budget" id="timeBudget"></div>
+    </div>
+
+    <!-- Timer 2: Sequential Event/Task Timer -->
+    <div class="event-timer-section">
+      <div class="event-phase-name" id="eventPhaseName">Phase 1: Exam Execution</div>
+      <div class="event-clock-display" id="eventClock">00:00:00</div>
+      <div class="event-controls">
+        <button class="btn-action btn-start" id="btnTimerControl" onclick="handleTimerClick()">Start Event</button>
+        <button class="btn-action btn-reset" onclick="resetEventTimer()">Reset</button>
+      </div>
+    </div>
+
+    <div class="checklist" id="checklistContainer">
+      <label class="check-item">
+        <input type="checkbox" id="chkExam" onchange="saveProgress()">
+        <span class="check-label" id="labelExam">1. Complete Paper under Exam Conditions</span>
+      </label>
+      <label class="check-item">
+        <input type="checkbox" id="chkMark" onchange="saveProgress()">
+        <span class="check-label" id="labelMark">2. Mark Paper with Marking Scheme</span>
+      </label>
+      <label class="check-item">
+        <input type="checkbox" id="chkLog" onchange="saveProgress()">
+        <span class="check-label" id="labelLog">3. Record Mistakes into Error Log</span>
+      </label>
+    </div>
+
+    <div class="notes-section">
+      <label for="dayNotes">Daily Notes & Traps Identified:</label>
+      <textarea id="dayNotes" placeholder="Write down specific questions or topics to review..." oninput="saveProgress()"></textarea>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="clearData()">Reset Week Data</button>
+
+  <script>
+    // --- Timetable Configuration with Paper Times (in minutes) ---
+    const dayConfig = {
+      Mon: { title: "Math (Compulsory)", papers: [
+        { name: "Paper 1 (Conventional)", time: 135 }, // 2 hr 15 min
+        { name: "Paper 2 (Multiple Choice)", time: 75 }  // 1 hr 15 min
+      ]},
+      Tue: { title: "ICT", papers: [
+        { name: "Paper 1 (Compulsory)", time: 120 }, // 2 hr
+        { name: "Paper 2 (Elective)", time: 90 }     // 1 hr 30 min
+      ]},
+      Wed: { title: "English Language", papers: [
+        { name: "Paper 1 (Reading)", time: 90 },     // 1 hr 30 min
+        { name: "Paper 2 (Writing)", time: 120 },    // 2 hr
+        { name: "Paper 3 (Listening & Integrated)", time: 135 } // ~2 hr 15 min
+      ]},
+      Thu: { title: "M2 (Extended Module 2)", papers: [
+        { name: "Full Paper", time: 150 }            // 2 hr 30 min
+      ]},
+      Fri: { title: "DAT", papers: [
+        { name: "Paper 1 (Compulsory)", time: 120 }, // 2 hr
+        { name: "Paper 2 (Elective)", time: 120 }    // 2 hr
+      ]},
+      Sat: { title: "Chinese / CSD", papers: [
+        { name: "Chinese Paper 1 (Reading)", time: 90 },  // 1 hr 30 min
+        { name: "Chinese Paper 2 (Writing)", time: 135 }, // 2 hr 15 min
+        { name: "CSD Full Paper", time: 120 }             // 2 hr
+      ]},
+      Sun: { title: "Rest & Review", papers: [
+        { name: "Weekly Error Log Review", time: 60 },
+        { name: "Study Planning / Buffer", time: 45 }
+      ]}
+    };
+
+    let currentDay = "Mon";
+    let currentPhaseIndex = 0; 
+    let currentPhaseDurations = [0, 30, 45]; // [Phase1, Phase2, Phase3]
+    let currentPhaseNames = ["Phase 1: Exam Execution", "Phase 2: Marking", "Phase 3: Error Logging"];
+
+    // --- Timer 1: HKDSE Countdown Logic ---
+    const dseTargetDate = new Date("April 7, 2027 08:30:00").getTime();
+
+    function updateDSECountdown() {
+      const now = new Date().getTime();
+      const distance = dseTargetDate - now;
+
+      if (distance < 0) {
+        document.getElementById("dseDays").innerText = "00";
+        document.getElementById("dseHours").innerText = "00";
+        document.getElementById("dseMins").innerText = "00";
+        document.getElementById("dseSecs").innerText = "00";
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000* 60 * 60)) / 1000);
+
+      document.getElementById("dseDays").innerText = days.toString().padStart(2, "0");
+      document.getElementById("dseHours").innerText = hours.toString().padStart(2, "0");
+      document.getElementById("dseMins").innerText = minutes.toString().padStart(2, "0");
+      document.getElementById("dseSecs").innerText = seconds.toString().padStart(2, "0");
+    }
+
+    setInterval(updateDSECountdown, 1000);
+    updateDSECountdown();
+
+    // --- Timer 2: Sequential Event Timer Logic ---
+    let timerInterval = null;
+    let timeRemaining = 0; 
+    let isRunning = false;
+    let isRinging = false;
+    let audioCtx = null;
+    let oscillator = null;
+    let gainNode = null;
+
+    function formatTime(totalSeconds) {
+      const h = Math.floor(totalSeconds / 3600);
+      const m = Math.floor((totalSeconds % 3600) / 60);
+      const s = totalSeconds % 60;
+      return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playAlarm() {
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      
+      oscillator = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      
+      oscillator.type = 'square';
+      oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); 
+      
+      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      setInterval(() => {
+        if(!isRinging) return;
+        gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0, audioCtx.currentTime + 0.2);
+      }, 500);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscillator.start();
+    }
+
+    function stopAlarm() {
+      if (oscillator) {
+        oscillator.stop();
+        oscillator.disconnect();
+        gainNode.disconnect();
+      }
+      isRinging = false;
+    }
+
+    function setPhase(phaseIndex) {
+      currentPhaseIndex = phaseIndex;
+      document.getElementById("eventPhaseName").innerText = currentPhaseNames[currentPhaseIndex];
+      timeRemaining = currentPhaseDurations[currentPhaseIndex] * 60; 
+      document.getElementById("eventClock").innerText = formatTime(timeRemaining);
+      
+      const btn = document.getElementById("btnTimerControl");
+      btn.innerText = "Start Event";
+      btn.className = "btn-action btn-start";
+      isRunning = false;
+      clearInterval(timerInterval);
+    }
+
+    function handleTimerClick() {
+      const btn = document.getElementById("btnTimerControl");
+
+      if (isRinging) {
+        stopAlarm();
+        if (currentPhaseIndex < currentPhaseDurations.length - 1 && currentPhaseDurations[currentPhaseIndex + 1] > 0) {
+          setPhase(currentPhaseIndex + 1);
+        } else {
+          btn.innerText = "All Done!";
+          btn.className = "btn-action btn-reset";
+          btn.disabled = true;
+          document.getElementById("eventPhaseName").innerText = "Session Complete";
+        }
+        return;
+      }
+
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        btn.innerText = "Resume";
+        btn.className = "btn-action btn-start";
+      } else {
+        initAudio(); 
+        isRunning = true;
+        btn.innerText = "Pause";
+        btn.className = "btn-action btn-pause";
+        
+        timerInterval = setInterval(() => {
+          if (timeRemaining > 0) {
+            timeRemaining--;
+            document.getElementById("eventClock").innerText = formatTime(timeRemaining);
+          } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            isRinging = true;
+            playAlarm();
+            btn.innerText = "Stop Alarm & Next";
+            btn.className = "btn-action btn-alarm";
+          }
+        }, 1000);
+      }
+    }
+
+    function resetEventTimer() {
+      if (isRinging) stopAlarm();
+      const btn = document.getElementById("btnTimerControl");
+      btn.disabled = false;
+      setPhase(0);
+    }
+
+    // --- UI Update Logic ---
+    function selectDay(day) {
+      currentDay = day;
+      
+      const buttons = document.querySelectorAll('.day-btn');
+      buttons.forEach(btn => {
+        if (btn.innerText === day) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+
+      document.getElementById('subjectTitle').innerText = dayConfig[day].title;
+      
+      // Populate Dropdown
+      const selectEl = document.getElementById("paperSelector");
+      selectEl.innerHTML = "";
+      dayConfig[day].papers.forEach((p, index) => {
+        const opt = document.createElement("option");
+        opt.value = index;
+        opt.text = p.name;
+        selectEl.appendChild(opt);
+      });
+
+      // Change labels for Sunday
+      if (day === 'Sun') {
+        document.getElementById('labelExam').innerText = "1. Review Error Logs from the week";
+        document.getElementById('labelMark').innerText = "2. Set up schedule for next week";
+        document.getElementById('labelLog').innerText = "3. Rest and disconnect";
+      } else {
+        document.getElementById('labelExam').innerText = "1. Complete Paper under Exam Conditions";
+        document.getElementById('labelMark').innerText = "2. Mark Paper with Marking Scheme";
+        document.getElementById('labelLog').innerText = "3. Record Mistakes into Error Log";
+      }
+
+      changePaper(); 
+      loadProgress();
+    }
+
+    function changePaper() {
+      const selectEl = document.getElementById("paperSelector");
+      const selectedPaper = dayConfig[currentDay].papers[selectEl.value];
+      
+      if (currentDay === 'Sun') {
+        currentPhaseNames = ["Phase 1: Task Execution", "Phase 2: Planning", "Phase 3: Rest"];
+        currentPhaseDurations = [selectedPaper.time, 30, 0]; // 0 means it will skip phase 3
+        const hrs = Math.floor(selectedPaper.time / 60);
+        const mins = selectedPaper.time % 60;
+        document.getElementById("timeBudget").innerText = `Task Duration: ${hrs}h ${mins}m`;
+      } else {
+        currentPhaseNames = ["Phase 1: Exam Execution", "Phase 2: Marking", "Phase 3: Error Logging"];
+        // Marking is set to 30 mins, Logging is 45 mins.
+        currentPhaseDurations = [selectedPaper.time, 30, 45]; 
+        const totalMins = selectedPaper.time + 30 + 45;
+        const hrs = Math.floor(totalMins / 60);
+        const mins = totalMins % 60;
+        document.getElementById("timeBudget").innerText = `Total Session: ${hrs}h ${mins}m (Exam time: ${selectedPaper.time}m)`;
+      }
+
+      resetEventTimer();
+    }
+
+    function saveProgress() {
+      const data = {
+        exam: document.getElementById('chkExam').checked,
+        mark: document.getElementById('chkMark').checked,
+        log: document.getElementById('chkLog').checked,
+        notes: document.getElementById('dayNotes').value
+      };
+      localStorage.setItem(`dse_tracker_${currentDay}`, JSON.stringify(data));
+    }
+
+    function loadProgress() {
+      const saved = localStorage.getItem(`dse_tracker_${currentDay}`);
+      if (saved) {
+        const data = JSON.parse(saved);
+        document.getElementById('chkExam').checked = data.exam || false;
+        document.getElementById('chkMark').checked = data.mark || false;
+        document.getElementById('chkLog').checked = data.log || false;
+        document.getElementById('dayNotes').value = data.notes || '';
+      } else {
+        document.getElementById('chkExam').checked = false;
+        document.getElementById('chkMark').checked = false;
+        document.getElementById('chkLog').checked = false;
+        document.getElementById('dayNotes').value = '';
+      }
+    }
+
+    function clearData() {
+      if (confirm("Are you sure you want to reset all checked progress for the week?")) {
+        Object.keys(dayConfig).forEach(day => {
+          localStorage.removeItem(`dse_tracker_${day}`);
+        });
+        loadProgress();
+      }
+    }
+
+    // Initialize on page load
+    selectDay("Mon");
+  </script>
+</body>
+</html>
